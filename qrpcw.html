@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>QRPCW</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=VT323&display=swap');
+
+:root{
+  --bg:#0a0e0a;--panel:#0d130d;--card:#0b160b;
+  --border:#1e3a1e;--border2:#143014;
+  --green:#00ff41;--g2:#00cc33;--g3:#004d14;
+  --amber:#ffb300;--red:#ff3a3a;--dim:#1a2e1a;
+  --text:#b8ffb8;--sub:#4a7a4a;
+  --glow:0 0 8px #00ff41,0 0 24px #00882244;
+  --glowa:0 0 8px #ffb300,0 0 20px #ffb30033;
+  --hdr:50px;--nav:58px;
+  --radius:10px;
+  --touch:48px;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;overflow:hidden;}
+
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:9000;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,255,65,.008) 3px,rgba(0,255,65,.008) 4px);}
+
+/* ════════════════ MODAL ════════════════ */
+#modal-overlay{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.92);
+  display:flex;align-items:center;justify-content:center;padding:24px;}
+#modal-box{background:var(--panel);border:1px solid var(--green);border-radius:16px;
+  padding:32px 28px;width:100%;max-width:380px;
+  box-shadow:0 0 60px rgba(0,255,65,.15);
+  display:flex;flex-direction:column;align-items:center;gap:20px;}
+.m-logo{font-family:'Orbitron',monospace;font-size:2.4rem;font-weight:900;
+  color:var(--green);text-shadow:var(--glow);letter-spacing:6px;}
+.m-logo span{color:var(--amber);text-shadow:var(--glowa);}
+.m-sub{font-size:.65rem;color:var(--sub);letter-spacing:3px;text-transform:uppercase;}
+.m-label{font-size:.65rem;color:var(--sub);letter-spacing:2px;text-transform:uppercase;align-self:flex-start;}
+#callsign-input{width:100%;background:#0a120a;border:2px solid var(--border);
+  color:var(--green);font-family:'VT323',monospace;font-size:2.2rem;
+  letter-spacing:10px;text-align:center;padding:14px;border-radius:8px;
+  outline:none;text-transform:uppercase;transition:border-color .2s;}
+#callsign-input:focus{border-color:var(--green);box-shadow:var(--glow);}
+#callsign-input::placeholder{color:var(--g3);letter-spacing:4px;}
+#btn-callsign-ok{width:100%;padding:16px;font-family:'Orbitron',monospace;font-size:.85rem;
+  letter-spacing:4px;text-transform:uppercase;cursor:pointer;border-radius:8px;
+  background:rgba(0,255,65,.08);border:1px solid var(--green);color:var(--green);transition:all .2s;}
+.m-hint{font-size:.6rem;color:var(--sub);letter-spacing:1px;text-align:center;line-height:1.6;}
+
+/* ════════════════ HEADER ════════════════ */
+header{height:var(--hdr);display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;border-bottom:1px solid var(--border);
+  background:linear-gradient(90deg,#0d130d,#0f1e0f);position:relative;z-index:100;flex-shrink:0;}
+.logo{font-family:'Orbitron',monospace;font-size:1.3rem;font-weight:900;
+  color:var(--green);text-shadow:var(--glow);letter-spacing:3px;}
+.logo span{color:var(--amber);text-shadow:var(--glowa);}
+.hdr-right{display:flex;gap:14px;align-items:center;}
+.hdr-stat{text-align:center;}
+.hdr-sl{font-size:.45rem;color:var(--sub);letter-spacing:1px;}
+.hdr-sv{font-family:'Orbitron',monospace;font-size:.85rem;color:var(--amber);text-shadow:var(--glowa);}
+.led{width:12px;height:12px;border-radius:50%;background:var(--g3);
+  transition:background .05s,box-shadow .05s;}
+.led.on{background:var(--green);box-shadow:0 0 8px var(--green),0 0 20px var(--green);}
+#hdr-callsign{font-family:'Orbitron',monospace;font-size:.7rem;color:var(--amber);
+  letter-spacing:2px;text-shadow:var(--glowa);cursor:pointer;}
+
+/* ════════════════ BOTTOM NAV ════════════════ */
+.bot-nav{
+  position:fixed;bottom:0;left:0;right:0;height:var(--nav);
+  display:flex;background:#090d09;border-top:1px solid var(--border);
+  z-index:100;
+}
+.bnav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;background:none;border:none;cursor:pointer;
+  color:var(--sub);transition:color .2s;padding:4px 2px;
+  font-family:'Share Tech Mono',monospace;
+}
+.bnav-btn .bi{font-size:1.3rem;line-height:1;}
+.bnav-btn .bl{font-size:.45rem;letter-spacing:1px;text-transform:uppercase;}
+.bnav-btn.active{color:var(--green);}
+.bnav-btn.active .bi{text-shadow:var(--glow);}
+
+/* ════════════════ PAGES ════════════════ */
+.pages{position:fixed;top:var(--hdr);left:0;right:0;bottom:var(--nav);overflow:hidden;}
+.page{display:none;height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.page.active{display:block;}
+
+/* ════════════════ SHARED COMPONENTS ════════════════ */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px;margin-bottom:12px;}
+.card-title{font-family:'Orbitron',monospace;font-size:.58rem;letter-spacing:3px;
+  color:var(--sub);text-transform:uppercase;margin-bottom:10px;
+  padding-bottom:6px;border-bottom:1px solid var(--border);}
+
+/* Sliders */
+.sl-row{margin-bottom:10px;}
+.sl-row:last-child{margin-bottom:0;}
+.sl-label{display:flex;justify-content:space-between;margin-bottom:4px;
+  font-size:.6rem;color:var(--sub);letter-spacing:1px;text-transform:uppercase;}
+.sl-val{font-family:'Orbitron',monospace;color:var(--amber);font-size:.7rem;text-shadow:var(--glowa);}
+input[type=range]{
+  width:100%;height:6px;accent-color:var(--green);cursor:pointer;
+  border-radius:3px;
+}
+
+/* Select */
+select{width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);
+  padding:10px 12px;font-family:'Share Tech Mono',monospace;font-size:.85rem;
+  border-radius:8px;outline:none;margin-top:4px;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0l6 8 6-8z' fill='%234a7a4a'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;}
+
+/* Buttons */
+.btn{min-height:var(--touch);padding:0 20px;font-family:'Orbitron',monospace;
+  font-size:.65rem;letter-spacing:2px;text-transform:uppercase;
+  cursor:pointer;border-radius:8px;transition:all .15s;border:none;
+  display:flex;align-items:center;justify-content:center;gap:6px;}
+.btn-g{background:rgba(0,255,65,.07);border:1px solid var(--green);color:var(--green);}
+.btn-g:active{background:rgba(0,255,65,.18);box-shadow:var(--glow);}
+.btn-a{background:rgba(255,179,0,.07);border:1px solid var(--amber);color:var(--amber);}
+.btn-a:active{background:rgba(255,179,0,.18);}
+.btn-r{background:rgba(255,58,58,.07);border:1px solid var(--red);color:var(--red);}
+.btn-r:active{background:rgba(255,58,58,.18);}
+.btn:disabled{opacity:.3;pointer-events:none;}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;}
+.btn-row .btn{flex:1;min-width:80px;}
+
+/* Stats grid */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.stat-box{background:var(--card);border:1px solid var(--border);border-radius:8px;
+  padding:8px 4px;text-align:center;}
+.stat-box .sv{font-family:'Orbitron',monospace;font-size:1.1rem;color:var(--green);
+  text-shadow:var(--glow);}
+.stat-box .sl{font-size:.45rem;color:var(--sub);letter-spacing:1px;margin-top:2px;}
+.pbar{height:4px;background:var(--dim);border-radius:2px;overflow:hidden;margin-top:6px;}
+.pbar-f{height:100%;background:linear-gradient(90deg,var(--g3),var(--green));
+  transition:width .3s;box-shadow:var(--glow);}
+
+/* Section padding */
+.pg-pad{padding:14px 14px 0;}
+
+/* ════════════════ PRACTICE ════════════════ */
+.morse-disp{
+  font-family:'VT323',monospace;font-size:5rem;text-align:center;letter-spacing:16px;
+  color:var(--green);text-shadow:var(--glow);padding:16px;
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at center,rgba(0,255,65,.06) 0%,transparent 70%);
+  border:1px solid var(--border);border-radius:12px;min-height:100px;
+  position:relative;overflow:hidden;
+}
+.morse-disp::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(90deg,transparent,transparent 40px,rgba(0,255,65,.015) 40px,rgba(0,255,65,.015) 41px);}
+.morse-code-line{
+  font-family:'Share Tech Mono',monospace;font-size:1.1rem;text-align:center;
+  color:var(--sub);letter-spacing:6px;padding:6px 0;min-height:30px;
+  transition:opacity .25s,filter .25s;
+}
+.morse-code-line.hidden{opacity:0;filter:blur(6px);pointer-events:none;user-select:none;}
+
+.answer-input{
+  width:100%;font-size:1.6rem;text-transform:uppercase;letter-spacing:10px;
+  text-align:center;padding:14px;border:2px solid var(--border);border-radius:10px;
+  background:var(--card);color:var(--text);font-family:'Share Tech Mono',monospace;
+  outline:none;transition:border-color .2s;
+}
+.answer-input.correct{border-color:var(--green);color:var(--green);text-shadow:var(--glow);}
+.answer-input.wrong{border-color:var(--red);color:var(--red);animation:shake .3s;}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+
+.fbk{font-family:'Orbitron',monospace;font-size:.7rem;letter-spacing:3px;
+  text-align:center;height:22px;margin:6px 0;}
+.fbk.correct{color:var(--green);text-shadow:var(--glow);}
+.fbk.wrong{color:var(--red);}
+
+/* Toggle button */
+.toggle-btn{display:flex;align-items:center;gap:6px;background:transparent;
+  border:1px solid var(--border);color:var(--sub);padding:6px 12px;
+  border-radius:6px;font-family:'Orbitron',monospace;font-size:.55rem;
+  letter-spacing:1px;cursor:pointer;transition:all .2s;min-height:32px;}
+.toggle-btn:active{border-color:var(--green);color:var(--green);}
+.toggle-btn.active-state{border-color:var(--g3);color:var(--g2);}
+
+/* History */
+.history-box{background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:10px 12px;min-height:50px;font-family:'Share Tech Mono',monospace;
+  font-size:.85rem;letter-spacing:3px;line-height:2.2;word-break:break-all;}
+.h-c{color:var(--green);}
+.h-w{color:var(--red);text-decoration:underline;}
+
+/* ════════════════ KOCH ════════════════ */
+.koch-seq{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.kch{font-family:'VT323',monospace;font-size:1.5rem;width:40px;height:40px;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--border);border-radius:6px;color:var(--sub);
+  cursor:pointer;transition:all .15s;user-select:none;}
+.kch.learned{border-color:var(--g3);color:var(--g2);background:rgba(0,255,65,.05);}
+.kch.current{border-color:var(--amber);color:var(--amber);background:rgba(255,179,0,.1);
+  text-shadow:var(--glowa);animation:pa 1s infinite;}
+.kch.locked{opacity:.25;}
+@keyframes pa{0%,100%{box-shadow:0 0 4px #ffb30055;}50%{box-shadow:0 0 14px #ffb300aa;}}
+
+/* ════════════════ LESSON ════════════════ */
+.char-grid{display:flex;flex-wrap:wrap;gap:6px;}
+.char-btn{font-family:'VT323',monospace;font-size:1.4rem;width:42px;height:42px;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--border);border-radius:6px;
+  cursor:pointer;background:transparent;color:var(--sub);transition:all .15s;}
+.char-btn.selected{border-color:var(--green);color:var(--green);
+  background:rgba(0,255,65,.08);text-shadow:var(--glow);}
+
+.sub-lbl{font-size:.55rem;color:var(--sub);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+
+.lplay-char{font-family:'VT323',monospace;font-size:4.5rem;color:var(--green);
+  text-shadow:var(--glow);text-align:center;letter-spacing:14px;
+  min-height:80px;display:flex;align-items:center;justify-content:center;}
+.lplay-code{text-align:center;font-size:1rem;color:var(--sub);letter-spacing:5px;
+  min-height:22px;margin-top:4px;}
+
+.preview-box{font-family:'Share Tech Mono',monospace;font-size:.8rem;color:var(--text);
+  background:var(--card);border:1px solid var(--border);padding:10px;
+  border-radius:8px;letter-spacing:3px;min-height:40px;word-break:break-all;line-height:1.8;}
+
+/* Mini ctrl row */
+.mc-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.mc{display:flex;align-items:center;gap:8px;flex:1;min-width:150px;}
+.mc label{font-size:.55rem;color:var(--sub);letter-spacing:1px;white-space:nowrap;}
+.mc input[type=range]{flex:1;height:5px;accent-color:var(--green);}
+.mc .mv{font-family:'Orbitron',monospace;color:var(--amber);font-size:.68rem;min-width:52px;
+  text-shadow:var(--glowa);text-align:right;}
+
+/* Saved lesson row */
+.saved-row{display:flex;align-items:center;gap:8px;
+  background:var(--card);border:1px solid var(--border);padding:10px 12px;
+  border-radius:8px;margin-bottom:8px;}
+.saved-info{flex:1;min-width:0;}
+.saved-name{font-family:'Orbitron',monospace;font-size:.62rem;color:var(--green);}
+.saved-chars{font-size:.6rem;color:var(--sub);letter-spacing:1px;margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.saved-btns{display:flex;gap:6px;flex-shrink:0;}
+
+/* ════════════════ REFERENCE ════════════════ */
+.ref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;}
+.ref-item{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px;
+  display:flex;align-items:center;gap:8px;cursor:pointer;
+  transition:border-color .15s,background .15s;min-height:44px;}
+.ref-item:active{border-color:var(--amber);background:rgba(255,179,0,.07);}
+.ref-item.playing{border-color:var(--amber);background:rgba(255,179,0,.07);}
+.ref-ch{font-family:'VT323',monospace;font-size:1.6rem;color:var(--green);min-width:22px;text-align:center;}
+.ref-code{font-size:.6rem;color:var(--sub);letter-spacing:2px;}
+
+/* ════════════════ QSO ════════════════ */
+.qso-textarea{
+  width:100%;min-height:110px;background:var(--card);border:2px solid var(--border);
+  color:var(--green);font-family:'Share Tech Mono',monospace;font-size:1rem;
+  letter-spacing:3px;padding:12px;border-radius:10px;resize:none;outline:none;
+  text-transform:uppercase;line-height:1.8;transition:border-color .2s;
+}
+.qso-textarea:focus{border-color:var(--green);}
+.qso-quick-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.qb{background:transparent;border:1px solid var(--g3);color:var(--g2);
+  font-family:'Share Tech Mono',monospace;font-size:.75rem;
+  padding:8px 12px;border-radius:6px;cursor:pointer;min-height:36px;}
+.qb.qb-r{border-color:var(--red);color:var(--red);}
+.qb:active{background:rgba(0,255,65,.1);}
+.qb.qb-r:active{background:rgba(255,58,58,.1);}
+
+.qso-cur-char{font-family:'VT323',monospace;font-size:5rem;color:var(--green);
+  text-shadow:var(--glow);letter-spacing:8px;text-align:center;min-height:80px;
+  display:flex;align-items:center;justify-content:center;}
+.qso-cur-code{font-family:'Share Tech Mono',monospace;font-size:1rem;color:var(--sub);
+  letter-spacing:6px;text-align:center;min-height:24px;}
+.qso-stream-box{background:var(--card);border:1px solid var(--border);border-radius:8px;
+  padding:10px 12px;min-height:44px;max-height:80px;overflow-y:auto;
+  font-family:'Share Tech Mono',monospace;font-size:.9rem;letter-spacing:3px;
+  line-height:2;word-break:break-all;}
+.qso-preview-box{background:var(--card);border:1px solid var(--border);border-radius:8px;
+  padding:10px 12px;min-height:60px;max-height:120px;overflow-y:auto;
+  font-family:'Share Tech Mono',monospace;font-size:.85rem;letter-spacing:3px;
+  line-height:2;word-break:break-all;}
+
+/* Divider */
+.hdiv{border:none;border-top:1px solid var(--border);margin:10px 0;}
+
+/* Section label */
+.sec-lbl{font-size:.55rem;color:var(--sub);letter-spacing:2px;text-transform:uppercase;
+  margin-bottom:6px;margin-top:10px;}
+.sec-lbl:first-child{margin-top:0;}
+</style>
+</head>
+<body>
+
+<!-- ════════ MODAL ════════ -->
+<div id="modal-overlay">
+  <div id="modal-box">
+    <div class="m-logo">QRP<span>CW</span></div>
+    <div class="m-sub">Koch Method · CW Trainer</div>
+    <div class="m-label">Tu indicativo (QRZ)</div>
+    <input id="callsign-input" type="text" maxlength="12" placeholder="XE1ABC"
+      inputmode="text" autocomplete="off" autocorrect="off"
+      autocapitalize="characters" spellcheck="false">
+    <button id="btn-callsign-ok">ENTRAR AL SISTEMA</button>
+    <div class="m-hint">Tu indicativo se muestra como título y todo tu progreso se guarda automáticamente.</div>
+  </div>
+</div>
+
+<!-- ════════ HEADER ════════ -->
+<header>
+  <div>
+    <div class="logo">QRP<span>CW</span></div>
+  </div>
+  <div id="hdr-callsign"></div>
+  <div class="hdr-right">
+    <div class="hdr-stat"><div class="hdr-sl">WPM</div><div class="hdr-sv" id="hdr-wpm">20</div></div>
+    <div class="hdr-stat"><div class="hdr-sl">Hz</div><div class="hdr-sv" id="hdr-freq">700</div></div>
+    <div class="hdr-stat"><div class="hdr-sl">Koch</div><div class="hdr-sv" id="hdr-level">1</div></div>
+    <div class="hdr-stat"><div class="hdr-sl">TX</div><div class="led" id="tone-led"></div></div>
+  </div>
+</header>
+
+<!-- ════════ PAGES ════════ -->
+<div class="pages">
+
+<!-- ── PRÁCTICA ── -->
+<div class="page active" id="tab-practice">
+<div class="pg-pad">
+
+  <!-- Config -->
+  <div class="card">
+    <div class="card-title">▸ Configuración</div>
+    <div class="sl-row">
+      <div class="sl-label"><span>Velocidad</span><span class="sl-val" id="wpm-val">20 WPM</span></div>
+      <input type="range" id="wpm-slider" min="5" max="40" value="20" step="1">
+    </div>
+    <div class="sl-row">
+      <div class="sl-label"><span>Frecuencia</span><span class="sl-val" id="freq-val">700 Hz</span></div>
+      <input type="range" id="freq-slider" min="400" max="900" value="700" step="10">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
+      <div>
+        <div style="font-size:.55rem;color:var(--sub);letter-spacing:1px;margin-bottom:4px;">MODO</div>
+        <select id="mode-select">
+          <option value="koch">Koch (nivel actual)</option>
+          <option value="lesson">Mi Lección</option>
+        </select>
+      </div>
+      <div>
+        <div style="font-size:.55rem;color:var(--sub);letter-spacing:1px;margin-bottom:4px;">GRUPO</div>
+        <select id="group-select">
+          <option value="1">1 carácter</option>
+          <option value="3" selected>3 caracteres</option>
+          <option value="5">5 caracteres</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="card">
+    <div class="card-title">▸ Sesión &nbsp;<span id="k-pct-inline" style="color:var(--amber);font-size:.65rem;">Koch 0%</span></div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="sv" id="s-sent">0</div><div class="sl">Enviados</div></div>
+      <div class="stat-box"><div class="sv" id="s-correct">0</div><div class="sl">Correctos</div></div>
+      <div class="stat-box"><div class="sv" id="s-wrong">0</div><div class="sl">Errores</div></div>
+      <div class="stat-box"><div class="sv" id="s-pct">--%</div><div class="sl">Precisión</div></div>
+    </div>
+    <div class="pbar"><div class="pbar-f" id="session-progress" style="width:0%"></div></div>
+  </div>
+
+  <!-- Receptor -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <span style="font-family:'Orbitron',monospace;font-size:.58rem;letter-spacing:3px;color:var(--sub);text-transform:uppercase;">▸ Receptor</span>
+      <button class="toggle-btn" id="btn-toggle-dots"><span>👁</span><span id="dots-lbl">OCULTAR · –</span></button>
+    </div>
+    <div class="morse-disp"><span id="display-char">–</span></div>
+    <div class="morse-code-line" id="morse-dots">· · · –</div>
+    <input class="answer-input" type="text" id="answer-input" maxlength="5"
+      placeholder="Escribe lo que oíste…"
+      autocomplete="off" autocorrect="off" spellcheck="false"
+      inputmode="text">
+    <div class="fbk" id="feedback-msg"></div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn btn-g" id="btn-start" style="font-size:.7rem;letter-spacing:3px;">▶ INICIAR</button>
+      <button class="btn btn-a" id="btn-replay" style="flex:0 0 auto;padding:0 16px;">↺</button>
+      <button class="btn btn-r" id="btn-stop" style="flex:0 0 auto;padding:0 16px;">■</button>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="card">
+    <div class="card-title">▸ Historial</div>
+    <div class="history-box" id="history-stream"></div>
+  </div>
+
+  <div style="height:14px;"></div>
+</div>
+</div>
+
+<!-- ── KOCH ── -->
+<div class="page" id="tab-koch">
+<div class="pg-pad">
+
+  <div class="card">
+    <div class="card-title">▸ Secuencia Koch</div>
+    <p style="font-size:.72rem;color:var(--sub);line-height:1.7;margin-bottom:12px;">
+      Primero K y M, luego añades R… Al alcanzar ≥90% en 20 caracteres subes de nivel. Toca un carácter para escucharlo.
+    </p>
+    <div class="koch-seq" id="koch-sequence"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">▸ Nivel Actual</div>
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:12px;">
+      <div style="text-align:center;">
+        <div style="font-size:.5rem;color:var(--sub);letter-spacing:2px;">NIVEL</div>
+        <div style="font-family:'Orbitron',monospace;font-size:2.8rem;color:var(--amber);text-shadow:var(--glowa);" id="k-level-big">1</div>
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:.5rem;color:var(--sub);letter-spacing:1px;margin-bottom:4px;">CARACTERES ACTIVOS</div>
+        <div style="font-family:'VT323',monospace;font-size:1.6rem;color:var(--green);letter-spacing:6px;" id="k-active-chars">K M</div>
+        <div style="font-size:.5rem;color:var(--sub);letter-spacing:1px;margin-top:8px;margin-bottom:4px;">PROGRESO AL SIGUIENTE NIVEL</div>
+        <div style="font-family:'Orbitron',monospace;font-size:.8rem;color:var(--green);" id="k-progress-pct">0%</div>
+        <div class="pbar"><div class="pbar-f" id="k-progress-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-r" id="btn-prev-level" style="font-size:.6rem;">◀ Anterior</button>
+      <button class="btn btn-g" id="btn-next-level" style="font-size:.6rem;">▶ Subir</button>
+      <button class="btn btn-a" id="btn-reset-session" style="font-size:.6rem;flex:0 0 auto;padding:0 14px;">↺</button>
+    </div>
+  </div>
+
+  <div style="height:14px;"></div>
+</div>
+</div>
+
+<!-- ── MI LECCIÓN ── -->
+<div class="page" id="tab-lesson">
+<div class="pg-pad">
+
+  <!-- Char selector -->
+  <div class="card">
+    <div class="card-title">▸ Seleccionar Caracteres</div>
+    <div class="sub-lbl">Letras</div>
+    <div class="char-grid" id="letter-grid"></div>
+    <div class="sub-lbl" style="margin-top:10px;">Números</div>
+    <div class="char-grid" id="number-grid"></div>
+    <div class="sub-lbl" style="margin-top:10px;">Signos</div>
+    <div class="char-grid" id="sign-grid"></div>
+    <div class="btn-row" style="margin-top:12px;">
+      <button class="btn btn-g" id="btn-select-all" style="font-size:.6rem;">✓ Todo</button>
+      <button class="btn btn-r" id="btn-clear-all" style="font-size:.6rem;">✗ Limpiar</button>
+      <button class="btn btn-a" id="btn-save-lesson" style="font-size:.6rem;">Guardar</button>
+    </div>
+    <div style="margin-top:10px;">
+      <div class="sub-lbl">Vista previa:</div>
+      <div class="preview-box" id="lesson-preview">–</div>
+    </div>
+  </div>
+
+  <!-- Play section -->
+  <div class="card">
+    <div class="card-title">▸ Reproducción de Lección</div>
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;">
+      <div class="mc-row" style="margin-bottom:10px;">
+        <div class="mc">
+          <label>WPM</label>
+          <input type="range" id="lesson-wpm-slider" min="5" max="40" value="20" step="1">
+          <span class="mv" id="lesson-wpm-val">20 WPM</span>
+        </div>
+      </div>
+      <div class="mc-row" style="margin-bottom:10px;">
+        <div class="mc">
+          <label>Hz</label>
+          <input type="range" id="lesson-freq-slider" min="400" max="900" value="700" step="10">
+          <span class="mv" id="lesson-freq-val">700 Hz</span>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:.55rem;color:var(--sub);letter-spacing:1px;margin-bottom:4px;">GRUPO</div>
+        <select id="lesson-group-select">
+          <option value="1">1 carácter</option>
+          <option value="3" selected>3 caracteres</option>
+          <option value="5">5 caracteres</option>
+        </select>
+      </div>
+    </div>
+    <div class="lplay-char" id="lesson-play-char">–</div>
+    <div class="lplay-code" id="lesson-play-code"></div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn btn-g" id="btn-lesson-play" style="font-size:.7rem;">▶ PLAY</button>
+      <button class="btn btn-a" id="btn-lesson-repeat" style="flex:0 0 auto;padding:0 16px;">↺</button>
+      <button class="btn btn-r" id="btn-lesson-stop" style="flex:0 0 auto;padding:0 16px;">■</button>
+    </div>
+  </div>
+
+  <!-- Saved -->
+  <div class="card">
+    <div class="card-title">▸ Lecciones Guardadas</div>
+    <div id="saved-lessons-list"></div>
+    <div id="no-lessons" style="font-size:.75rem;color:var(--sub);">Sin lecciones guardadas.</div>
+  </div>
+
+  <div style="height:14px;"></div>
+</div>
+</div>
+
+<!-- ── REFERENCIA ── -->
+<div class="page" id="tab-ref">
+<div class="pg-pad">
+
+  <div class="card">
+    <div class="card-title">▸ Controles</div>
+    <div class="mc-row" style="margin-bottom:10px;">
+      <div class="mc">
+        <label>WPM</label>
+        <input type="range" id="ref-wpm-slider" min="5" max="40" value="20" step="1">
+        <span class="mv" id="ref-wpm-val">20 WPM</span>
+      </div>
+    </div>
+    <div class="mc-row">
+      <div class="mc">
+        <label>Hz</label>
+        <input type="range" id="ref-freq-slider" min="400" max="900" value="700" step="10">
+        <span class="mv" id="ref-freq-val">700 Hz</span>
+      </div>
+    </div>
+    <div style="font-size:.6rem;color:var(--sub);margin-top:8px;">Toca cualquier carácter para escucharlo</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">▸ Tabla Morse</div>
+    <div class="ref-grid" id="ref-grid"></div>
+  </div>
+
+  <div style="height:14px;"></div>
+</div>
+</div>
+
+<!-- ── QSO ── -->
+<div class="page" id="tab-qso">
+<div class="pg-pad">
+
+  <!-- Text input -->
+  <div class="card">
+    <div class="card-title">▸ Texto a Transmitir</div>
+    <textarea class="qso-textarea" id="qso-input"
+      placeholder="CQ CQ DE XE1ABC K"
+      autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="qso-quick-btns">
+      <button class="qb" id="qso-btn-cq">CQ</button>
+      <button class="qb" id="qso-btn-73">73</button>
+      <button class="qb" id="qso-btn-rst">RST 599</button>
+      <button class="qb" id="qso-btn-de">DE</button>
+      <button class="qb" id="qso-btn-k">K</button>
+      <button class="qb qb-r" id="qso-btn-clr">✗ Borrar</button>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="card">
+    <div class="card-title">▸ Velocidad &amp; Tono</div>
+    <div class="mc-row" style="margin-bottom:10px;">
+      <div class="mc">
+        <label>WPM</label>
+        <input type="range" id="qso-wpm-slider" min="5" max="40" value="20" step="1">
+        <span class="mv" id="qso-wpm-val">20 WPM</span>
+      </div>
+    </div>
+    <div class="mc-row" style="margin-bottom:10px;">
+      <div class="mc">
+        <label>Hz</label>
+        <input type="range" id="qso-freq-slider" min="400" max="900" value="700" step="10">
+        <span class="mv" id="qso-freq-val">700 Hz</span>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:.55rem;color:var(--sub);letter-spacing:1px;margin-bottom:4px;">PAUSA ENTRE REPETICIONES</div>
+      <select id="qso-pause-select">
+        <option value="1000">1 segundo</option>
+        <option value="2000" selected>2 segundos</option>
+        <option value="3000">3 segundos</option>
+        <option value="5000">5 segundos</option>
+        <option value="8000">8 segundos</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Live display -->
+  <div class="card">
+    <div class="card-title">▸ Transmisión &nbsp;
+      <span style="font-family:'Orbitron',monospace;font-size:.6rem;color:var(--sub);">Repetición: <span id="qso-loop-count" style="color:var(--amber);">0</span></span>
+    </div>
+    <div class="qso-cur-char" id="qso-cur-char">–</div>
+    <div class="qso-cur-code" id="qso-cur-code"></div>
+    <div style="font-size:.5rem;color:var(--sub);letter-spacing:1px;margin:8px 0 4px;text-transform:uppercase;">Posición</div>
+    <div id="qso-cur-pos" style="font-family:'Orbitron',monospace;font-size:.7rem;color:var(--sub);margin-bottom:8px;"></div>
+    <div style="font-size:.5rem;color:var(--sub);letter-spacing:1px;margin-bottom:4px;text-transform:uppercase;">Transmitido:</div>
+    <div class="qso-stream-box" id="qso-stream"></div>
+    <div style="font-size:.5rem;color:var(--sub);letter-spacing:1px;margin:8px 0 4px;text-transform:uppercase;">Texto completo:</div>
+    <div class="qso-preview-box" id="qso-full-preview"></div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn btn-g" id="btn-qso-play" style="font-size:.7rem;">▶ ENVIAR</button>
+      <button class="btn btn-r" id="btn-qso-stop" style="flex:0 0 auto;padding:0 20px;">■</button>
+    </div>
+  </div>
+
+  <div style="height:14px;"></div>
+</div>
+</div>
+
+</div><!-- /pages -->
+
+<!-- ════════ BOTTOM NAV ════════ -->
+<nav class="bot-nav">
+  <button class="bnav-btn active" data-tab="practice"><span class="bi">▶</span><span class="bl">Práctica</span></button>
+  <button class="bnav-btn" data-tab="koch"><span class="bi">◈</span><span class="bl">Koch</span></button>
+  <button class="bnav-btn" data-tab="lesson"><span class="bi">✦</span><span class="bl">Lección</span></button>
+  <button class="bnav-btn" data-tab="ref"><span class="bi">≡</span><span class="bl">Ref</span></button>
+  <button class="bnav-btn" data-tab="qso"><span class="bi">📡</span><span class="bl">QSO</span></button>
+</nav>
+
+<script>
+// ══════ MORSE ══════
+const MORSE={
+  'A':'.-','B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.','G':'--.','H':'....','I':'..','J':'.---',
+  'K':'-.-','L':'.-..','M':'--','N':'-.','O':'---','P':'.--.','Q':'--.-','R':'.-.','S':'...','T':'-',
+  'U':'..-','V':'...-','W':'.--','X':'-..-','Y':'-.--','Z':'--..',
+  '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.',
+  '.':'.-.-.-',',':'--..--','?':'..--..','!':'-.-.--','/':'-..-.','=':'-...-','+':'.-.-.','@':'.--.-.','(':'-.--.',')':'-.--.-'
+};
+const KOCH_SEQ=['K','M','R','S','U','A','P','T','L','O','W','I','.','N','J','E','F','0','Y','V',',','G','5','/','Q','9','Z','H','3','8','B','?','4','2','7','C','1','D','6','X'];
+const KU=[...new Set(KOCH_SEQ)].filter(c=>MORSE[c]);
+const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const NUMBERS='0123456789'.split('');
+const SIGNS=['.', ',', '?', '/', '=', '+', '!'];
+
+// ══════ STATE ══════
+const S={
+  callsign:'', wpm:20, freq:700,
+  kochLevel:1,
+  sesCorrect:0, sesWrong:0, sesSent:0,
+  kochCorrect:0, kochTotal:0,
+  running:false, currentChar:'',
+  myLesson:[], savedLessons:[],
+  lessonPlaying:false, lessonCurrent:'',
+  dotsVisible:true,
+};
+
+// ══════ PERSISTENCE ══════
+function saveAll(){
+  localStorage.setItem('qrpcw2',JSON.stringify({
+    callsign:S.callsign, wpm:S.wpm, freq:S.freq,
+    kochLevel:S.kochLevel, myLesson:S.myLesson,
+    savedLessons:S.savedLessons, dotsVisible:S.dotsVisible
+  }));
+}
+function loadAll(){
+  try{
+    const d=JSON.parse(localStorage.getItem('qrpcw2')||'{}');
+    if(d.wpm)      S.wpm=d.wpm;
+    if(d.freq)     S.freq=d.freq;
+    if(d.kochLevel)S.kochLevel=d.kochLevel;
+    if(d.myLesson) S.myLesson=d.myLesson;
+    if(d.savedLessons)S.savedLessons=d.savedLessons;
+    if(typeof d.dotsVisible!=='undefined')S.dotsVisible=d.dotsVisible;
+    return d.callsign||'';
+  }catch(e){return '';}
+}
+
+// ══════ AUDIO ══════
+let actx=null;
+function ctx(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();return actx;}
+
+function playMorse(sym,wpm,freq,cb){
+  const c=ctx();
+  const dit=1200/wpm, dah=3*dit;
+  const code=MORSE[sym];
+  if(!code){if(cb)cb();return;}
+  let t=c.currentTime+0.05;
+  const led=document.getElementById('tone-led');
+  const sch=[];
+  for(let i=0;i<code.length;i++){
+    const dur=(code[i]==='.')?dit/1000:dah/1000;
+    sch.push({start:t,dur});t+=dur+dit/1000;
+  }
+  sch.forEach(({start,dur})=>{
+    const osc=c.createOscillator(),g=c.createGain();
+    osc.connect(g);g.connect(c.destination);
+    osc.frequency.value=freq;osc.type='sine';
+    g.gain.setValueAtTime(0,start);
+    g.gain.linearRampToValueAtTime(0.5,start+0.005);
+    g.gain.setValueAtTime(0.5,start+dur-0.005);
+    g.gain.linearRampToValueAtTime(0,start+dur);
+    osc.start(start);osc.stop(start+dur);
+    setTimeout(()=>led.classList.add('on'),(start-c.currentTime)*1000);
+    setTimeout(()=>led.classList.remove('on'),(start-c.currentTime+dur)*1000);
+  });
+  setTimeout(()=>{if(cb)cb();},(t-c.currentTime)*1000+dit*3);
+}
+
+function playGroup(str,wpm,freq,cb){
+  let i=0;
+  function nx(){
+    if(i>=str.length){if(cb)cb();return;}
+    playMorse(str[i],wpm,freq,()=>{i++;if(i<str.length)setTimeout(nx,(1200/wpm*2)/1000*800);else{if(cb)cb();}});
+  }
+  nx();
+}
+
+// ══════ SYNC ALL SLIDERS ══════
+function setWpm(v){
+  S.wpm=v;
+  ['wpm-slider','ref-wpm-slider','lesson-wpm-slider','qso-wpm-slider'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.value=v;
+  });
+  ['wpm-val','ref-wpm-val','lesson-wpm-val','qso-wpm-val'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.textContent=v+' WPM';
+  });
+  document.getElementById('hdr-wpm').textContent=v;
+  const qs=window.QSO;if(qs)qs.wpm=v;
+}
+function setFreq(v){
+  S.freq=v;
+  ['freq-slider','ref-freq-slider','lesson-freq-slider','qso-freq-slider'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.value=v;
+  });
+  ['freq-val','ref-freq-val','lesson-freq-val','qso-freq-val'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.textContent=v+' Hz';
+  });
+  document.getElementById('hdr-freq').textContent=v;
+  const qs=window.QSO;if(qs)qs.freq=v;
+}
+
+// ══════ STATS ══════
+function updateStats(){
+  document.getElementById('s-sent').textContent=S.sesSent;
+  document.getElementById('s-correct').textContent=S.sesCorrect;
+  document.getElementById('s-wrong').textContent=S.sesWrong;
+  const pct=S.sesSent>0?Math.round(S.sesCorrect/S.sesSent*100):'--';
+  document.getElementById('s-pct').textContent=pct+(S.sesSent>0?'%':'--');
+  document.getElementById('session-progress').style.width=(S.sesSent>0?(S.sesCorrect/S.sesSent*100):0)+'%';
+  const kp=S.kochTotal>0?Math.round(S.kochCorrect/S.kochTotal*100):0;
+  document.getElementById('k-pct-inline').textContent='Koch '+kp+'%';
+  document.getElementById('k-progress-pct').textContent=kp+'%';
+  document.getElementById('k-progress-bar').style.width=Math.min(kp,100)+'%';
+  if(S.kochTotal>=20&&kp>=90&&S.kochLevel<KU.length-1){
+    S.kochLevel++;S.kochCorrect=0;S.kochTotal=0;
+    showFb('¡NIVEL SUPERADO! ▶▶▶','correct');
+    updateKochUI();saveAll();
+  }
+}
+function showFb(msg,type){
+  const el=document.getElementById('feedback-msg');
+  el.textContent=msg;el.className='fbk '+type;
+  setTimeout(()=>{el.textContent='';el.className='fbk';},1800);
+}
+function addHistory(ch,ans,ok){
+  const s=document.getElementById('history-stream');
+  const sp=document.createElement('span');
+  sp.className=ok?'h-c':'h-w';
+  sp.title=ok?'✓':'✗('+(ans||'?')+')';
+  sp.textContent=ch+' ';s.appendChild(sp);
+  s.scrollTop=s.scrollHeight;
+}
+
+// ══════ PRACTICE ══════
+let waiting=false,ansTO=null;
+function randChar(){
+  const mode=document.getElementById('mode-select').value;
+  const pool=mode==='lesson'?(S.myLesson.length>0?S.myLesson:KU.slice(0,2)):KU.slice(0,S.kochLevel+1);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function buildGrp(){
+  const n=parseInt(document.getElementById('group-select').value)||1;
+  let g='';for(let i=0;i<n;i++)g+=randChar();return g;
+}
+function startSession(){
+  if(S.running)return;
+  S.running=true;S.sesCorrect=0;S.sesWrong=0;S.sesSent=0;S.kochCorrect=0;S.kochTotal=0;
+  document.getElementById('history-stream').textContent='';
+  document.getElementById('answer-input').disabled=false;
+  document.getElementById('answer-input').focus();
+  nextChar();
+}
+function stopSession(){
+  S.running=false;waiting=false;clearTimeout(ansTO);
+  document.getElementById('display-char').textContent='–';
+  document.getElementById('morse-dots').textContent='';
+  document.getElementById('answer-input').value='';
+  document.getElementById('answer-input').disabled=true;
+}
+function nextChar(){
+  if(!S.running)return;
+  const g=buildGrp();S.currentChar=g;
+  document.getElementById('display-char').textContent='?';
+  document.getElementById('morse-dots').textContent=g.split('').map(c=>MORSE[c]||'?').join('   ');
+  document.getElementById('answer-input').value='';
+  document.getElementById('answer-input').className='answer-input';
+  waiting=false;
+  playGroup(g,S.wpm,S.freq,()=>{
+    if(!S.running)return;
+    waiting=true;
+    document.getElementById('answer-input').focus();
+    ansTO=setTimeout(()=>{if(waiting)submitAns('');},12000);
+  });
+}
+function replayChar(){
+  if(!S.currentChar)return;
+  clearTimeout(ansTO);waiting=false;
+  document.getElementById('answer-input').value='';
+  ctx().resume();
+  playGroup(S.currentChar,S.wpm,S.freq,()=>{
+    waiting=true;ansTO=setTimeout(()=>{if(waiting)submitAns('');},12000);
+  });
+}
+function submitAns(val){
+  if(!waiting)return;
+  clearTimeout(ansTO);waiting=false;
+  const ans=(val||document.getElementById('answer-input').value).toUpperCase().trim();
+  const ok=ans===S.currentChar;
+  S.sesSent++;S.kochTotal++;
+  if(ok){S.sesCorrect++;S.kochCorrect++;document.getElementById('answer-input').className='answer-input correct';showFb('✓ CORRECTO','correct');}
+  else{S.sesWrong++;document.getElementById('answer-input').className='answer-input wrong';showFb('✗ '+(ans||'?')+' → '+S.currentChar,'wrong');}
+  document.getElementById('display-char').textContent=S.currentChar;
+  addHistory(S.currentChar,ans,ok);
+  updateStats();
+  setTimeout(()=>{if(S.running)nextChar();},1100);
+}
+
+// ══════ LESSON PLAY ══════
+let lStop=false;
+window.QSO={wpm:20,freq:700,playing:false,stopFlag:false,text:'',pos:0,loopCount:0};
+
+function startLP(){
+  if(S.myLesson.length===0){document.getElementById('lesson-play-char').textContent='¡Selecciona!';return;}
+  ctx().resume();S.lessonPlaying=true;lStop=false;
+  document.getElementById('btn-lesson-play').disabled=true;lNext();
+}
+function stopLP(){
+  S.lessonPlaying=false;lStop=true;
+  document.getElementById('btn-lesson-play').disabled=false;
+  document.getElementById('lesson-play-char').textContent='–';
+  document.getElementById('lesson-play-code').textContent='';
+}
+function lNext(){
+  if(lStop)return;
+  const pool=S.myLesson.length>0?S.myLesson:['K','M'];
+  const n=parseInt(document.getElementById('lesson-group-select').value)||1;
+  let g='';for(let i=0;i<n;i++)g+=pool[Math.floor(Math.random()*pool.length)];
+  S.lessonCurrent=g;
+  document.getElementById('lesson-play-char').textContent=g;
+  document.getElementById('lesson-play-code').textContent=g.split('').map(c=>MORSE[c]||'').join('   ');
+  playGroup(g,S.wpm,S.freq,()=>{
+    if(lStop)return;
+    setTimeout(lNext,Math.round(1200/S.wpm*7));
+  });
+}
+function repeatL(){
+  if(!S.lessonCurrent)return;
+  ctx().resume();playGroup(S.lessonCurrent,S.wpm,S.freq,null);
+}
+
+// ══════ KOCH UI ══════
+function buildKochSeq(){
+  const cont=document.getElementById('koch-sequence');cont.innerHTML='';
+  KU.forEach((ch,i)=>{
+    const el=document.createElement('div');
+    el.className='kch'+(i<S.kochLevel?' learned':i===S.kochLevel?' current':' locked');
+    el.textContent=ch;el.title=(MORSE[ch]||'');
+    el.addEventListener('click',()=>{ctx().resume();playMorse(ch,S.wpm,S.freq,null);});
+    cont.appendChild(el);
+  });
+}
+function updateKochUI(){
+  document.getElementById('hdr-level').textContent=S.kochLevel;
+  document.getElementById('k-level-big').textContent=S.kochLevel;
+  document.getElementById('k-active-chars').textContent=KU.slice(0,S.kochLevel+1).join(' ');
+  buildKochSeq();saveAll();
+}
+
+// ══════ LESSON BUILDER ══════
+function buildCharGrids(){
+  function makeGrid(id,chars){
+    const c=document.getElementById(id);c.innerHTML='';
+    chars.forEach(ch=>{
+      const btn=document.createElement('button');
+      btn.className='char-btn'+(S.myLesson.includes(ch)?' selected':'');
+      btn.textContent=ch;btn.dataset.char=ch;
+      btn.addEventListener('click',()=>{
+        const idx=S.myLesson.indexOf(ch);
+        if(idx===-1)S.myLesson.push(ch);else S.myLesson.splice(idx,1);
+        btn.classList.toggle('selected');
+        updateLessonPreview();saveAll();
+      });
+      c.appendChild(btn);
+    });
+  }
+  makeGrid('letter-grid',LETTERS);makeGrid('number-grid',NUMBERS);makeGrid('sign-grid',SIGNS);
+}
+function updateLessonPreview(){
+  if(S.myLesson.length===0){document.getElementById('lesson-preview').textContent='–';return;}
+  const g=[];
+  for(let i=0;i<8;i++){let s='';for(let j=0;j<3;j++)s+=S.myLesson[Math.floor(Math.random()*S.myLesson.length)];g.push(s);}
+  document.getElementById('lesson-preview').textContent=g.join(' ');
+}
+function renderSaved(){
+  const cont=document.getElementById('saved-lessons-list');
+  const none=document.getElementById('no-lessons');
+  cont.innerHTML='';
+  if(S.savedLessons.length===0){none.style.display='block';return;}
+  none.style.display='none';
+  S.savedLessons.forEach((ls,idx)=>{
+    const row=document.createElement('div');
+    row.className='saved-row';
+    row.innerHTML=`
+      <div class="saved-info">
+        <div class="saved-name">${ls.name}</div>
+        <div class="saved-chars">${ls.chars.join(' ')}</div>
+      </div>
+      <div class="saved-btns">
+        <button class="btn btn-g" style="min-height:36px;padding:0 12px;font-size:.55rem;" data-load="${idx}">▶</button>
+        <button class="btn btn-r" style="min-height:36px;padding:0 12px;font-size:.55rem;" data-del="${idx}">✗</button>
+      </div>`;
+    row.querySelector('[data-load]').addEventListener('click',()=>{
+      S.myLesson=[...ls.chars];
+      document.querySelectorAll('.char-btn').forEach(b=>b.classList.toggle('selected',S.myLesson.includes(b.dataset.char)));
+      updateLessonPreview();
+    });
+    row.querySelector('[data-del]').addEventListener('click',()=>{
+      S.savedLessons.splice(idx,1);saveAll();renderSaved();
+    });
+    cont.appendChild(row);
+  });
+}
+
+// ══════ REFERENCE ══════
+function buildRef(){
+  const grid=document.getElementById('ref-grid');grid.innerHTML='';
+  Object.entries(MORSE).forEach(([ch,code])=>{
+    const el=document.createElement('div');
+    el.className='ref-item';
+    el.innerHTML=`<div class="ref-ch">${ch}</div><div class="ref-code">${code}</div>`;
+    el.addEventListener('click',()=>{
+      ctx().resume();el.classList.add('playing');
+      playMorse(ch,S.wpm,S.freq,()=>el.classList.remove('playing'));
+    });
+    grid.appendChild(el);
+  });
+}
+
+// ══════ QSO ENGINE ══════
+const QSO=window.QSO;
+function qsoStart(){
+  const raw=document.getElementById('qso-input').value.toUpperCase().trim();
+  if(!raw){const ta=document.getElementById('qso-input');ta.style.borderColor='var(--red)';setTimeout(()=>ta.style.borderColor='',900);return;}
+  QSO.text=raw.split('').filter(c=>MORSE[c]||c===' ').join('');
+  if(!QSO.text)return;
+  ctx().resume();QSO.playing=true;QSO.stopFlag=false;QSO.pos=0;QSO.loopCount=0;
+  document.getElementById('btn-qso-play').disabled=true;
+  document.getElementById('qso-stream').textContent='';
+  qsoRenderFull();qsoNext();
+}
+function qsoStop(){
+  QSO.playing=false;QSO.stopFlag=true;
+  document.getElementById('btn-qso-play').disabled=false;
+  document.getElementById('qso-cur-char').textContent='–';
+  document.getElementById('qso-cur-code').textContent='';
+  document.getElementById('qso-cur-pos').textContent='';
+}
+function qsoRenderFull(){
+  const el=document.getElementById('qso-full-preview');el.innerHTML='';
+  QSO.text.split('').forEach((c,i)=>{
+    const sp=document.createElement('span');
+    sp.textContent=c===' '?'·':c;sp.id='qp-'+i;
+    sp.style.cssText='margin:0 1px;padding:1px 3px;border-radius:3px;transition:background .1s,color .1s;';
+    el.appendChild(sp);
+  });
+}
+function qsoHighlight(pos){
+  document.querySelectorAll('[id^="qp-"]').forEach(el=>{el.style.background='';el.style.color='';});
+  const el=document.getElementById('qp-'+pos);
+  if(el){el.style.background='var(--amber)';el.style.color='#000';el.scrollIntoView({block:'nearest'});}
+}
+function qsoNext(){
+  if(QSO.stopFlag)return;
+  if(QSO.pos>=QSO.text.length){
+    QSO.loopCount++;document.getElementById('qso-loop-count').textContent=QSO.loopCount;
+    const sep=document.createElement('span');sep.textContent=' |AR| ';sep.style.color='var(--amber)';
+    document.getElementById('qso-stream').appendChild(sep);
+    document.getElementById('qso-stream').scrollTop=99999;
+    const pause=parseInt(document.getElementById('qso-pause-select').value)||2000;
+    setTimeout(()=>{if(QSO.stopFlag)return;QSO.pos=0;qsoNext();},pause);
+    return;
+  }
+  const ch=QSO.text[QSO.pos];
+  qsoHighlight(QSO.pos);
+  if(ch===' '){
+    document.getElementById('qso-cur-char').textContent='_';
+    document.getElementById('qso-cur-code').textContent='';
+    document.getElementById('qso-cur-pos').textContent=(QSO.pos+1)+' / '+QSO.text.length;
+    const sp=document.createElement('span');sp.textContent=' ';
+    document.getElementById('qso-stream').appendChild(sp);
+    QSO.pos++;setTimeout(qsoNext,Math.round(1200/S.wpm*7));
+  } else {
+    document.getElementById('qso-cur-char').textContent=ch;
+    document.getElementById('qso-cur-code').textContent=MORSE[ch]||'';
+    document.getElementById('qso-cur-pos').textContent=(QSO.pos+1)+' / '+QSO.text.length;
+    const sp=document.createElement('span');sp.textContent=ch;sp.style.color='var(--green)';
+    document.getElementById('qso-stream').appendChild(sp);
+    document.getElementById('qso-stream').scrollTop=99999;
+    QSO.pos++;
+    playMorse(ch,S.wpm,S.freq,()=>{if(QSO.stopFlag)return;qsoNext();});
+  }
+}
+
+// ══════ CALLSIGN ══════
+function applyCallsign(cs){
+  S.callsign=cs.toUpperCase().trim();
+  document.getElementById('hdr-callsign').textContent=S.callsign;
+  document.title='QRPCW – '+S.callsign;
+}
+
+// ══════ EVENTS ══════
+// Bottom nav
+document.querySelectorAll('.bnav-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.bnav-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+// All WPM sliders sync
+['wpm-slider','ref-wpm-slider','lesson-wpm-slider','qso-wpm-slider'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.addEventListener('input',e=>{setWpm(parseInt(e.target.value));saveAll();});
+});
+['freq-slider','ref-freq-slider','lesson-freq-slider','qso-freq-slider'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.addEventListener('input',e=>{setFreq(parseInt(e.target.value));saveAll();});
+});
+
+// Practice
+document.getElementById('btn-start').addEventListener('click',()=>{ctx().resume();startSession();});
+document.getElementById('btn-stop').addEventListener('click',stopSession);
+document.getElementById('btn-replay').addEventListener('click',()=>{ctx().resume();replayChar();});
+
+// Answer
+const ansEl=document.getElementById('answer-input');
+ansEl.addEventListener('keydown',e=>{if(e.key==='Enter')submitAns(ansEl.value);});
+ansEl.addEventListener('input',e=>{
+  const n=parseInt(document.getElementById('group-select').value)||1;
+  if(e.target.value.length>=n)submitAns(e.target.value);
+});
+
+// Koch
+document.getElementById('btn-next-level').addEventListener('click',()=>{if(S.kochLevel<KU.length-1){S.kochLevel++;updateKochUI();}});
+document.getElementById('btn-prev-level').addEventListener('click',()=>{if(S.kochLevel>1){S.kochLevel--;updateKochUI();}});
+document.getElementById('btn-reset-session').addEventListener('click',()=>{S.kochCorrect=0;S.kochTotal=0;updateStats();});
+
+// Lesson
+document.getElementById('btn-select-all').addEventListener('click',()=>{
+  S.myLesson=[...LETTERS,...NUMBERS,...SIGNS];
+  document.querySelectorAll('.char-btn').forEach(b=>b.classList.add('selected'));
+  updateLessonPreview();saveAll();
+});
+document.getElementById('btn-clear-all').addEventListener('click',()=>{
+  S.myLesson=[];
+  document.querySelectorAll('.char-btn').forEach(b=>b.classList.remove('selected'));
+  updateLessonPreview();saveAll();
+});
+document.getElementById('btn-save-lesson').addEventListener('click',()=>{
+  if(S.myLesson.length===0)return;
+  const name=prompt('Nombre de la lección:')||('Lección '+(S.savedLessons.length+1));
+  S.savedLessons.push({name,chars:[...S.myLesson]});
+  saveAll();renderSaved();
+});
+document.getElementById('btn-lesson-play').addEventListener('click',startLP);
+document.getElementById('btn-lesson-stop').addEventListener('click',stopLP);
+document.getElementById('btn-lesson-repeat').addEventListener('click',repeatL);
+
+// Toggle dots
+document.getElementById('btn-toggle-dots').addEventListener('click',()=>{
+  S.dotsVisible=!S.dotsVisible;
+  const dots=document.getElementById('morse-dots');
+  const lbl=document.getElementById('dots-lbl');
+  const btn=document.getElementById('btn-toggle-dots');
+  if(S.dotsVisible){dots.classList.remove('hidden');lbl.textContent='OCULTAR · –';btn.classList.remove('active-state');}
+  else{dots.classList.add('hidden');lbl.textContent='MOSTRAR · –';btn.classList.add('active-state');}
+  saveAll();
+});
+
+// QSO
+document.getElementById('btn-qso-play').addEventListener('click',qsoStart);
+document.getElementById('btn-qso-stop').addEventListener('click',qsoStop);
+document.getElementById('qso-input').addEventListener('input',e=>{
+  const el=e.target,pos=el.selectionStart,up=el.value.toUpperCase();
+  if(el.value!==up){el.value=up;el.selectionStart=el.selectionEnd=pos;}
+});
+document.getElementById('qso-btn-cq').addEventListener('click',()=>{document.getElementById('qso-input').value+='CQ CQ CQ DE ';});
+document.getElementById('qso-btn-73').addEventListener('click',()=>{document.getElementById('qso-input').value+='73 ';});
+document.getElementById('qso-btn-rst').addEventListener('click',()=>{document.getElementById('qso-input').value+='RST 599 ';});
+document.getElementById('qso-btn-de').addEventListener('click',()=>{document.getElementById('qso-input').value+='DE ';});
+document.getElementById('qso-btn-k').addEventListener('click',()=>{document.getElementById('qso-input').value+='K';});
+document.getElementById('qso-btn-clr').addEventListener('click',()=>{
+  document.getElementById('qso-input').value='';
+  document.getElementById('qso-stream').textContent='';
+  document.getElementById('qso-full-preview').textContent='';
+  document.getElementById('qso-cur-char').textContent='–';
+  document.getElementById('qso-cur-code').textContent='';
+  document.getElementById('qso-loop-count').textContent='0';
+});
+
+// Callsign clickable in header
+document.getElementById('hdr-callsign').addEventListener('click',()=>{
+  document.getElementById('callsign-input').value=S.callsign||'';
+  document.getElementById('modal-overlay').style.display='flex';
+  document.getElementById('callsign-input').focus();
+});
+
+// Modal
+function confirmCallsign(){
+  const cs=document.getElementById('callsign-input').value.trim().toUpperCase();
+  if(!cs){
+    document.getElementById('callsign-input').style.borderColor='var(--red)';
+    document.getElementById('callsign-input').focus();
+    setTimeout(()=>document.getElementById('callsign-input').style.borderColor='',800);return;
+  }
+  applyCallsign(cs);saveAll();
+  document.getElementById('modal-overlay').style.display='none';
+}
+document.getElementById('btn-callsign-ok').addEventListener('click',confirmCallsign);
+document.getElementById('callsign-input').addEventListener('keydown',e=>{if(e.key==='Enter')confirmCallsign();});
+document.getElementById('callsign-input').addEventListener('input',e=>{
+  const el=e.target,pos=el.selectionStart,up=el.value.toUpperCase();
+  if(el.value!==up){el.value=up;el.selectionStart=el.selectionEnd=pos;}
+});
+
+// Space bar = replay (when not in text fields)
+document.addEventListener('keydown',e=>{
+  const tag=document.activeElement.tagName;
+  if(e.code==='Space'&&tag!=='INPUT'&&tag!=='TEXTAREA'){
+    e.preventDefault();ctx().resume();replayChar();
+  }
+});
+
+// ══════ INIT ══════
+const savedCS=loadAll();
+setWpm(S.wpm);setFreq(S.freq);
+
+// Restore dots state
+if(!S.dotsVisible){
+  document.getElementById('morse-dots').classList.add('hidden');
+  document.getElementById('dots-lbl').textContent='MOSTRAR · –';
+  document.getElementById('btn-toggle-dots').classList.add('active-state');
+}
+
+updateKochUI=function(){
+  document.getElementById('hdr-level').textContent=S.kochLevel;
+  document.getElementById('k-level-big').textContent=S.kochLevel;
+  document.getElementById('k-active-chars').textContent=KU.slice(0,S.kochLevel+1).join(' ');
+  buildKochSeq();saveAll();
+};
+
+buildCharGrids();
+document.querySelectorAll('.char-btn').forEach(b=>b.classList.toggle('selected',S.myLesson.includes(b.dataset.char)));
+buildRef();
+updateLessonPreview();
+renderSaved();
+updateKochUI();
+updateStats();
+document.getElementById('answer-input').disabled=true;
+
+if(savedCS){
+  applyCallsign(savedCS);
+  document.getElementById('modal-overlay').style.display='none';
+} else {
+  document.getElementById('callsign-input').focus();
+}
+</script>
+</body>
+</html>
